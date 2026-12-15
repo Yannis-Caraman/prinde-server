@@ -26,24 +26,27 @@ jobs:
       - name: Configureaza OCI
         env:
           OCI_KEY: ${{ secrets.OCI_KEY }}
+          V_USER: ${{ secrets.OCI_USER }}
+          V_FP: ${{ secrets.OCI_FINGERPRINT }}
+          V_TEN: ${{ secrets.OCI_TENANCY }}
+          V_REG: ${{ secrets.OCI_REGION }}
         run: |
+          # curata valorile: doar prima linie, fara "user=" etc. in fata, fara spatii
+          curat() { printf '%s' "$1" | tr -d '\r' | head -n1 | sed -E 's/^[a-z_]+=//; s/^[[:space:]]+//; s/[[:space:]]+$//'; }
+          U=$(curat "$V_USER"); F=$(curat "$V_FP"); T=$(curat "$V_TEN"); R=$(curat "$V_REG")
+          [[ "$U" == ocid1.user* ]] || { echo "EROARE: OCI_USER nu incepe cu ocid1.user"; exit 1; }
+          [[ "$T" == ocid1.tenancy* ]] || { echo "EROARE: OCI_TENANCY nu incepe cu ocid1.tenancy"; exit 1; }
+          [[ "$F" =~ ^([0-9a-f]{2}:){15}[0-9a-f]{2}$ ]] || { echo "EROARE: OCI_FINGERPRINT are alt format"; exit 1; }
+          echo "OCI_TENANCY=$T" >> "$GITHUB_ENV"
           mkdir -p ~/.oci
-          printf '%s\n' "$OCI_KEY" > ~/.oci/key.pem
+          printf '%s\n' "$OCI_KEY" | tr -d '\r' > ~/.oci/key.pem
           chmod 600 ~/.oci/key.pem
-          cat > ~/.oci/config <<CFG
-          [DEFAULT]
-          user=${{ secrets.OCI_USER }}
-          fingerprint=${{ secrets.OCI_FINGERPRINT }}
-          tenancy=${{ secrets.OCI_TENANCY }}
-          region=${{ secrets.OCI_REGION }}
-          key_file=~/.oci/key.pem
-          CFG
+          grep -q "BEGIN" ~/.oci/key.pem || { echo "EROARE: OCI_KEY nu contine -----BEGIN"; exit 1; }
+          printf '[DEFAULT]\nuser=%s\nfingerprint=%s\ntenancy=%s\nregion=%s\nkey_file=%s\n' "$U" "$F" "$T" "${R:-eu-milan-1}" ~/.oci/key.pem > ~/.oci/config
           chmod 600 ~/.oci/config
-          oci setup repair-file-permissions --file ~/.oci/config >/dev/null 2>&1 || true
 
       - name: Incearca sa creeze serverul
         env:
-          OCI_TENANCY: ${{ secrets.OCI_TENANCY }}
           SSH_PUB: ${{ secrets.SSH_PUB }}
           OCI_CLI_SUPPRESS_FILE_PERMISSIONS_WARNING: "True"
         run: bash prinde.sh

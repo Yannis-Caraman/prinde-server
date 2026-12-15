@@ -15,7 +15,7 @@ IMG=$(oci compute image list -c "$C" --operating-system "Canonical Ubuntu" --ope
 SUB=$(oci network subnet list -c "$C" --display-name "subnet-$NUME" --query 'data[0].id' --raw-output 2>/dev/null)
 [[ "$IMG" == ocid1.image* ]] || { echo "EROARE: imaginea Ubuntu ARM nu a fost gasita"; exit 1; }
 [[ "$SUB" == ocid1.subnet* ]] || { echo "EROARE: reteaua subnet-$NUME lipseste (ruleaza o data prinde_server.sh in Cloud Shell)"; exit 1; }
-echo "$SSH_PUB" > /tmp/k.pub
+printf "%s\n" "$SSH_PUB" | tr -d "\r" | grep -m1 "^ssh-" > /tmp/k.pub || { echo "EROARE: SSH_PUB nu incepe cu ssh-rsa"; exit 1; }
 
 for CFG in "4 24" "2 12" "1 6"; do
   set -- $CFG
