@@ -165,7 +165,8 @@ Nu faci nimic. GitHub încearcă singur la fiecare 20 de minute.
 
 - Linkul Google Drive cu filmarea: **Share → Restricted**.
 - Eu șterg copiile video din sesiunea Claude.
-- Oracle: alertă de buget de 1 $ (Billing → Budgets → Create Budget, suma `1`, email-ul tău).
+- Oracle: contul rămâne **Free Tier**. Nu se face upgrade la Pay As You Go, deci nu se poate plăti nimic.
+  Serverul cerut (max 4 OCPU / 24 GB / 100 GB disc) intră în limitele Always Free.
 - Contul Oracle: dacă a creat cumva și serverul mic „vanator”, se șterge.
 
 ---
