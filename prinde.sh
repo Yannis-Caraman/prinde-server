@@ -32,7 +32,7 @@ for CFG in "4 24" "2 12" "1 6"; do
     exit 0
   fi
   if echo "$OUT" | grep -qiE "capacity"; then echo "$1 OCPU: fara loc"
-  elif echo "$OUT" | grep -qiE "TooManyRequests|429"; then echo "$1 OCPU: prea multe cereri"; exit 0
+  elif echo "$OUT" | grep -qiE "TooManyRequests|429"; then echo "$1 OCPU: prea multe cereri"; sleep 30
   elif echo "$OUT" | grep -qiE "LimitExceeded"; then echo "EROARE: limita contului depasita"; echo "$OUT"; exit 1
   else echo "EROARE neasteptata:"; echo "$OUT"; exit 1
   fi
