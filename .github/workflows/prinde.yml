@@ -56,7 +56,7 @@ jobs:
           SFARSIT=$(( $(date +%s) + 5*3600 ))
           while [ "$(date +%s)" -lt "$SFARSIT" ]; do
             echo "--- $(date -u '+%H:%M') UTC"
-            bash prinde.sh || exit 1
+            bash prinde.sh || echo "Eroare la aceasta incercare, reincerc la urmatoarea."
             if grep -qE '^(PRINS|EXISTA)=1' "$GITHUB_ENV"; then exit 0; fi
             sleep 600
           done
