@@ -1,4 +1,4 @@
-name: Prinde server Oracle
+name: Prinde server Oracle 
 
 on:
   schedule:
