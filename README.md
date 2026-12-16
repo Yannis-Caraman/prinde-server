@@ -1,6 +1,6 @@
 # prinde-server
 
-Încearcă automat, la fiecare 20 de minute, să creeze serverul ARM gratuit din Oracle Cloud (4 → 2 → 1 OCPU).
+Încearcă automat, la fiecare 10 minute, non-stop (se repornește singur la ~5 ore), să creeze serverul ARM gratuit din Oracle Cloud (4 → 2 → 1 OCPU).
 Când reușește, deschide un Issue (primești email) și se oprește singur.
 
 Secrete necesare (Settings → Secrets and variables → Actions):

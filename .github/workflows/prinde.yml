@@ -1,12 +1,15 @@
-name: Prinde server Oracle 
+name: Prinde server Oracle
 
+# Porneste manual o data (Run workflow). Apoi se reporneste singur:
+# fiecare rulare incearca la 10 minute timp de ~5 ore, apoi isi porneste urmatoarea rulare.
+# Programarea orara e doar rezerva, in caz ca lantul se rupe.
 on:
+  workflow_dispatch:
   schedule:
-    - cron: "*/20 * * * *"   # la fiecare 20 de minute (repo public: minute nelimitate)
-  workflow_dispatch:          # buton "Run workflow" pentru pornire manuala
+    - cron: "41 * * * *"
 
 permissions:
-  actions: write   # ca sa se opreasca singur dupa ce prinde serverul
+  actions: write   # ca sa porneasca urmatoarea rulare si sa se opreasca dupa ce prinde
   issues: write    # ca sa te anunte prin email (issue nou)
 
 concurrency:
@@ -16,7 +19,7 @@ concurrency:
 jobs:
   prinde:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
 
@@ -45,11 +48,18 @@ jobs:
           printf '[DEFAULT]\nuser=%s\nfingerprint=%s\ntenancy=%s\nregion=%s\nkey_file=%s\n' "$U" "$F" "$T" "${R:-eu-milan-1}" ~/.oci/key.pem > ~/.oci/config
           chmod 600 ~/.oci/config
 
-      - name: Incearca sa creeze serverul
+      - name: Incearca la 10 minute (~5 ore)
         env:
           SSH_PUB: ${{ secrets.SSH_PUB }}
           OCI_CLI_SUPPRESS_FILE_PERMISSIONS_WARNING: "True"
-        run: bash prinde.sh
+        run: |
+          SFARSIT=$(( $(date +%s) + 5*3600 ))
+          while [ "$(date +%s)" -lt "$SFARSIT" ]; do
+            echo "--- $(date -u '+%H:%M') UTC"
+            bash prinde.sh || exit 1
+            if grep -qE '^(PRINS|EXISTA)=1' "$GITHUB_ENV"; then exit 0; fi
+            sleep 600
+          done
 
       - name: Anunta prin email si opreste-te
         if: env.PRINS == '1' || env.EXISTA == '1'
@@ -60,4 +70,10 @@ jobs:
             gh issue create --title "Serverul Oracle a fost prins" \
               --body "Server: $CFG. IP public: $IP. Conectare din Cloud Shell: ssh -i ~/.ssh/numarare ubuntu@$IP"
           fi
-          gh workflow disable "Prinde server Oracle"
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/prinde.yml/disable"
+
+      - name: Porneste urmatoarea rulare
+        if: success() && env.PRINS != '1' && env.EXISTA != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/prinde.yml/dispatches" -f ref=main
