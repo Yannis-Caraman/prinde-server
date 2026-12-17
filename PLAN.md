@@ -11,21 +11,26 @@ Fiecare pas are: **Unde** (ce deschizi), **Ce apeși / ce scrii** (copy-paste) �
 
 ---
 
-## Stare
+## Stare (actualizat 17 dec 2026)
+
+> **Schimbare:** numărarea rulează acum pe **GitHub** (repo privat `numarare-sala`), nu mai depinde de serverul Oracle.
+> Aplicația de pe telefon: https://yannis-caraman.github.io/prinde-server/
+> Scriptul Oracle încearcă în continuare. Dacă prinde, putem muta totul acolo, dar nu mai e obligatoriu.
 
 | Etapa | Stare |
 |---|---|
-| 0. Programul de numărare reglat (10 din 11 pe clipul de test) | ✅ gata |
-| 1. Serverul Oracle gratuit | ⏳ GitHub încearcă singur la 20 de minute |
-| 2. Router Digi: `.go.ro` și port | ⬜ se face la sală |
-| 3. NVR: utilizator, IP fix, firmware, oră | ⬜ se face la sală |
+| 0. Programul de numărare reglat (10 din 11 pe clipul de test), de 3× mai rapid (OpenVINO) | ✅ gata |
+| A. Repo `numarare-sala` cu numărarea automată | ✅ gata |
+| B. Pornește aplicația: Settings → Pages în `prinde-server` | ⬜ tu, 1 minut |
+| C. Cheia GitHub pentru aplicație (fine-grained token) | ⬜ tu, 3 minute |
+| 2. Router Digi: `.go.ro` și port | ⬜ la sală |
+| 3. NVR: utilizator, IP fix, firmware, canal, oră | ⬜ la sală |
 | 4. Testul de pe telefon | ⬜ la sală |
-| 5. Instalarea pe server | ⬜ după 1–4 |
-| 6. Pagina cu butonul | ⬜ după 5 |
+| D. Secretele NVR în `numarare-sala` (NVR_HOST, NVR_USER, NVR_PASS, NVR_TRACK) | ⬜ după sală |
 | 7. Verificarea pe seara de 9 decembrie (trebuie să dea ~91 la 22:59) | ⬜ |
 | 8. Curățenie și siguranță | ⬜ |
 
----
+Etapele 1, 5 și 6 (serverul Oracle) nu mai sunt necesare.
 
 ## Etapa 1: serverul Oracle (automat)
 
