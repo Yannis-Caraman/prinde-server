@@ -137,7 +137,12 @@ async function refresh() {
     $("results").innerHTML = files.length ? files.map(f => `<div class="run res" data-p="${f.path}"><span>${eticheta(f.name)}</span><span class="sub">vezi ›</span></div>`).join("")
       : '<span class="sub">Niciun rezultat încă.</span>';
     document.querySelectorAll(".res").forEach(el => el.onclick = () => deschide(el.dataset.p));
-  } catch (e) { $("results").innerHTML = `<span class="bad">Eroare: ${e.message}</span>`; }
+  } catch (e) {
+    const m = String(e.message).startsWith("403")
+      ? "Cheia GitHub nu are voie să citească rezultatele. În setările cheii pune <b>Contents: Read-only</b>, apoi reîncarcă pagina."
+      : "Eroare: " + e.message;
+    $("results").innerHTML = `<span class="bad">${m}</span>`;
+  }
 }
 
 function eticheta(n) { // 2026-12-09_2200-0130.json
