@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Numărare sală</title>
+<style>
+  :root { --bg:#14161a; --card:#1e2127; --line:#2c3038; --text:#eef0f3; --mut:#9aa1ad; --acc:#3ddc97; --warn:#ffb648; --err:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+         padding: max(16px, env(safe-area-inset-top)) 16px 40px; }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 4px 0 16px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); margin: 26px 0 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px; }
+  label { display:block; font-size:14px; color:var(--mut); margin:10px 0 4px; }
+  input { width:100%; font-size:17px; padding:12px; border-radius:10px; border:1px solid var(--line); background:#111317; color:var(--text); }
+  .row { display:flex; gap:10px; } .row > div { flex:1; }
+  button { font-size:17px; font-weight:600; border:0; border-radius:12px; padding:14px 16px; width:100%; margin-top:14px; cursor:pointer; }
+  .main { background:var(--acc); color:#0b2a1d; }
+  .sec { background:transparent; color:var(--mut); border:1px solid var(--line); font-weight:500; font-size:15px; padding:10px; }
+  button:disabled { opacity:.5; }
+  .msg { margin-top:10px; font-size:15px; } .ok { color:var(--acc); } .bad { color:var(--err); }
+  .run { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 0; border-top:1px solid var(--line); font-size:15px; }
+  .run:first-child { border-top:0; }
+  .tag { font-size:13px; padding:3px 8px; border-radius:20px; white-space:nowrap; }
+  .t-run { background:#3a3220; color:var(--warn); } .t-ok { background:#173a2b; color:var(--acc); } .t-bad { background:#3a1f22; color:var(--err); }
+  .res { cursor:pointer; }
+  .big { font-size:44px; font-weight:700; line-height:1; } .sub { color:var(--mut); font-size:14px; }
+  .stats { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-top:14px; }
+  .stats div { background:#111317; border-radius:10px; padding:10px; text-align:center; } .stats b { display:block; font-size:22px; }
+  table { width:100%; border-collapse:collapse; margin-top:14px; font-size:14px; } th, td { padding:6px 4px; text-align:right; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; } th { color:var(--mut); font-weight:500; }
+  .hint { color:var(--mut); font-size:13px; margin-top:8px; }
+  a { color: var(--acc); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Numărare oameni · sală</h1>
+
+  <section id="setup" class="card" hidden>
+    <b>Prima pornire</b>
+    <p class="hint">Lipește cheia de acces GitHub (începe cu <code>github_pat_</code>). Rămâne doar pe acest telefon.</p>
+    <label for="tok">Cheie GitHub</label>
+    <input id="tok" type="password" autocomplete="off" placeholder="github_pat_...">
+    <button class="main" id="saveTok">Salvează</button>
+    <div id="setupMsg" class="msg"></div>
+  </section>
+
+  <section id="app" hidden>
+    <div class="card">
+      <b>Numără un eveniment</b>
+      <label for="d">Data</label>
+      <input id="d" type="date">
+      <div class="row">
+        <div><label for="a">De la</label><input id="a" type="time" value="20:00"></div>
+        <div><label for="b">Până la</label><input id="b" type="time" value="02:00"></div>
+      </div>
+      <p class="hint">Dacă trece de miezul nopții, pune ora de după (ex. 02:00) – se înțelege ziua următoare.</p>
+      <button class="main" id="go">▶ Numără</button>
+      <div id="goMsg" class="msg"></div>
+    </div>
+
+    <h2>În lucru</h2>
+    <div class="card" id="runs"><span class="sub">Se încarcă…</span></div>
+
+    <h2>Rezultate</h2>
+    <div class="card" id="detail" hidden></div>
+    <div class="card" id="results"><span class="sub">Se încarcă…</span></div>
+
+    <button class="sec" id="logout">Schimbă cheia GitHub</button>
+  </section>
+</main>
+
+<script>
+const REPO = "Yannis-Caraman/numarare-sala";
+const WF = "numara.yml";
+const API = "https://api.github.com";
+const $ = id => document.getElementById(id);
+let token = localStorage.getItem("gh_tok") || "";
+
+async function gh(path, opt = {}) {
+  const r = await fetch(API + path, { ...opt, headers: {
+    "Authorization": "Bearer " + token, "Accept": opt.raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28", ...(opt.body ? { "Content-Type": "application/json" } : {}) } });
+  if (!r.ok && r.status !== 204) { const t = await r.text(); throw new Error(r.status + " " + t.slice(0, 160)); }
+  return r.status === 204 ? null : (opt.raw ? r.text() : r.json());
+}
+
+function show() {
+  $("setup").hidden = !!token; $("app").hidden = !token;
+  if (token) { refresh(); }
+}
+
+$("saveTok").onclick = async () => {
+  token = $("tok").value.trim();
+  $("setupMsg").textContent = "Verific…"; $("setupMsg").className = "msg";
+  try { await gh(`/repos/${REPO}`); localStorage.setItem("gh_tok", token); $("tok").value = ""; show(); }
+  catch (e) { token = ""; $("setupMsg").textContent = "Cheia nu merge: " + e.message; $("setupMsg").className = "msg bad"; }
+};
+$("logout").onclick = () => { if (confirm("Ștergi cheia de pe acest telefon?")) { localStorage.removeItem("gh_tok"); token = ""; show(); } };
+
+$("go").onclick = async () => {
+  const d = $("d").value, a = $("a").value, b = $("b").value;
+  if (!d || !a || !b) { $("goMsg").textContent = "Completează data și orele."; $("goMsg").className = "msg bad"; return; }
+  $("go").disabled = true; $("goMsg").textContent = "Pornesc…"; $("goMsg").className = "msg";
+  try {
+    await gh(`/repos/${REPO}/actions/workflows/${WF}/dispatches`, { method: "POST",
+      body: JSON.stringify({ ref: "main", inputs: { data: d, ora_start: a, ora_sfarsit: b } }) });
+    $("goMsg").textContent = "Pornit. Durează cam cât evenimentul (o oră de filmare ≈ o oră). Primești și email."; $("goMsg").className = "msg ok";
+    setTimeout(refresh, 4000);
+  } catch (e) { $("goMsg").textContent = "Nu a pornit: " + e.message; $("goMsg").className = "msg bad"; }
+  $("go").disabled = false;
+};
+
+function stare(r) {
+  if (r.status !== "completed") return ['<span class="tag t-run">⏳ în lucru</span>'];
+  if (r.conclusion === "success") return ['<span class="tag t-ok">✓ gata</span>'];
+  return [`<a class="tag t-bad" href="${r.html_url}" target="_blank">✗ eroare</a>`];
+}
+
+async function refresh() {
+  try {
+    const runs = (await gh(`/repos/${REPO}/actions/workflows/${WF}/runs?per_page=6`)).workflow_runs;
+    $("runs").innerHTML = runs.length ? runs.map(r => `<div class="run"><span>${r.display_title.replace("Numarare ", "")}
+      <br><span class="sub">pornit ${new Date(r.created_at).toLocaleString("ro-RO", { dateStyle: "short", timeStyle: "short" })}</span></span>${stare(r)[0]}</div>`).join("")
+      : '<span class="sub">Nimic pornit încă.</span>';
+  } catch (e) { $("runs").innerHTML = `<span class="bad">Eroare: ${e.message}</span>`; }
+  try {
+    let files = [];
+    try { files = await gh(`/repos/${REPO}/contents/rezultate`); } catch (e) { if (!String(e.message).startsWith("404")) throw e; }
+    files = files.filter(f => f.name.endsWith(".json")).sort((x, y) => y.name.localeCompare(x.name));
+    $("results").innerHTML = files.length ? files.map(f => `<div class="run res" data-p="${f.path}"><span>${eticheta(f.name)}</span><span class="sub">vezi ›</span></div>`).join("")
+      : '<span class="sub">Niciun rezultat încă.</span>';
+    document.querySelectorAll(".res").forEach(el => el.onclick = () => deschide(el.dataset.p));
+  } catch (e) { $("results").innerHTML = `<span class="bad">Eroare: ${e.message}</span>`; }
+}
+
+function eticheta(n) { // 2026-12-09_2200-0130.json
+  const m = n.match(/(\d{4})-(\d\d)-(\d\d)_(\d\d)(\d\d)-(\d\d)(\d\d)/);
+  return m ? `${m[3]}.${m[2]}.${m[1]} · ${m[4]}:${m[5]}–${m[6]}:${m[7]}` : n;
+}
+
+async function deschide(p) {
+  $("detail").hidden = false; $("detail").innerHTML = '<span class="sub">Se încarcă…</span>';
+  try {
+    const r = JSON.parse(await gh(`/repos/${REPO}/contents/${p}`, { raw: true })), x = r.principal;
+    const oraMax = x.ora_maxim ? x.ora_maxim.slice(11, 16) : "–";
+    $("detail").innerHTML = `
+      <b>${eticheta(p.split("/").pop())}</b>${r.incomplet ? ' <span class="tag t-bad">incomplet</span>' : ""}
+      <div style="margin-top:12px" class="sub">Maximul serii în sală</div>
+      <div class="big">${x.maxim}</div><div class="sub">la ora ${oraMax} · estimat real ~${Math.round(x.maxim * 1.1)}</div>
+      <div class="stats"><div><b>${x.spre_sala}</b>spre sală</div><div><b>${x.spre_usa}</b>spre ușă</div><div><b>${x.in_sala_final}</b>la final</div></div>
+      <table><tr><th>Ora</th><th>Spre sală</th><th>Spre ușă</th><th>În sală</th></tr>
+      ${r.intervale_15min.map(i => `<tr><td>${i.ora}</td><td>${i.spre_sala}</td><td>${i.spre_usa}</td><td>${i.in_sala}</td></tr>`).join("")}</table>
+      <p class="hint">${r.nota} Video analizat: ${r.minute_video} min.</p>
+      <button class="sec" onclick="document.getElementById('detail').hidden=true">Închide</button>`;
+    $("detail").scrollIntoView({ behavior: "smooth" });
+  } catch (e) { $("detail").innerHTML = `<span class="bad">Eroare: ${e.message}</span>`; }
+}
+
+$("d").value = new Date().toISOString().slice(0, 10);
+setInterval(() => { if (token && !document.hidden) refresh(); }, 30000);
+show();
+</script>
+</body>
+</html>
